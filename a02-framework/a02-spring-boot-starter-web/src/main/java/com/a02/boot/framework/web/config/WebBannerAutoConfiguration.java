@@ -68,9 +68,9 @@ public class WebBannerAutoConfiguration {
         @Override
         public void run(ApplicationArguments args) {
             try {
-                String contextPath = environment.getProperty("server.servlet.context-path", "");
-                if ("/".equals(contextPath)) {
-                    contextPath = "";
+                String contextPath = environment.getProperty("server.servlet.context-path", "").strip();
+                if (contextPath.endsWith("/")) {
+                    contextPath = contextPath.substring(0, contextPath.length() - 1);
                 }
                 // 只配置 SSL bundle 时也沿用 Spring Boot 的默认启用规则。
                 Ssl ssl = Binder.get(environment).bind("server.ssl", Ssl.class).orElse(null);

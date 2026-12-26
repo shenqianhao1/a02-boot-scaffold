@@ -83,6 +83,14 @@ class StartupBannerTest {
                 .doesNotContain(":18083//");
     }
 
+    @Test
+    void normalizesContextPathLikeSpringBoot() {
+        environment.withProperty("server.servlet.context-path", " /shop/ ");
+        assertThat(banner()).contains("http://localhost:18083/shop/swagger-ui.html",
+                        "http://localhost:18083/shop/v3/api-docs")
+                .doesNotContain("/shop//", ":18083 ");
+    }
+
     private String banner() {
         Logger logger = (Logger) LoggerFactory.getLogger(WebBannerAutoConfiguration.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
