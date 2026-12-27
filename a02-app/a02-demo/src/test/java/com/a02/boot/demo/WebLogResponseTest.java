@@ -18,9 +18,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
+import org.springframework.context.support.StaticMessageSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,6 +99,28 @@ class WebLogResponseTest {
             assertThat(event.getErrorMsg()).contains("retry");
         });
         assertThat(logs.list).singleElement().extracting(ILoggingEvent::getLevel).isEqualTo(Level.ERROR);
+    }
+
+    @Test
+    void publishesOneFailureEventWhenTheMessageKeyIsMissing() {
+        class OrderException extends RuntimeException {
+            @Override
+            public String getMessage() {
+                return new StaticMessageSource().getMessage("order.cancelled", null, Locale.CHINA);
+            }
+        }
+        OrderException failure = new OrderException();
+
+        assertThatThrownBy(() -> endpoint.fail(failure)).isSameAs(failure);
+        assertThat(events).singleElement().satisfies(event -> {
+            assertThat(event.getStatus()).isEqualTo(1);
+            assertThat(event.getErrorMsg()).contains("OrderException", "NoSuchMessageException")
+                    .doesNotContain("order.cancelled");
+        });
+        assertThat(logs.list).singleElement().satisfies(entry -> {
+            assertThat(entry.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(entry.getFormattedMessage()).contains("[WebLog]", "OrderException");
+        });
     }
 
     static class Endpoint {

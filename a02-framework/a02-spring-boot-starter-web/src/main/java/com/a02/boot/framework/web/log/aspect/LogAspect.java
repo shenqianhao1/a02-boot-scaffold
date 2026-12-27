@@ -121,7 +121,7 @@ public class LogAspect {
 
             if (e != null) {
                 apiLog.setStatus(1);
-                apiLog.setErrorMsg(truncate(ExceptionUtil.getMessage(e), MAX_CONTENT_LENGTH));
+                apiLog.setErrorMsg(truncate(exceptionSummary(e), MAX_CONTENT_LENGTH));
             } else if (jsonResult instanceof ApiResponse<?> result
                     && result.getCode() >= 400 && result.getCode() < 600) {
                 // ApiResponse 沿用 HTTP 码语义。只记业务码，避免把响应正文复制到错误字段。
@@ -216,6 +216,15 @@ public class LogAspect {
     private static String resolveTraceId(HttpServletRequest request) {
         String traceId = request != null ? request.getHeader(TRACE_ID_HEADER) : null;
         return traceId == null || traceId.isBlank() ? UUID.fastUUID().toString(true) : traceId;
+    }
+
+    private static String exceptionSummary(Exception failure) {
+        try {
+            return ExceptionUtil.getMessage(failure);
+        } catch (RuntimeException messageFailure) {
+            // 异常可能在 getMessage() 中解析国际化文案，取值失败时仍要发布操作日志事件。
+            return failure.getClass().getName() + "（读取消息时抛出 " + messageFailure.getClass().getName() + "）";
+        }
     }
 
     /**
